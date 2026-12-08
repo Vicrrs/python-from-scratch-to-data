@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Potencial de um disco</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: prancha de aula de fisica, calma e precisa
+   IDEA: uma lamina cientifica que se monta sozinha enquanto a conta anda
+   PICTURE: o disco carregado com o ponto P, ligado ao grafico que vai sendo tracado
+   COLOUR and TYPE: branco, tinta escura, carmim (carga) e azul-prussia (curvas); Literata
+   LAYOUT: disco e equacoes lado a lado, grafico largo embaixo, controles no topo */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaf0);--mute:light-dark(#5b6170,#9aa1b2);--line:light-dark(#d9dce3,#2a2f3a);--car:light-dark(#c1121f,#ff5a66);--pru:light-dark(#0b4f8a,#6fb3ff);--card:light-dark(#f6f7f9,#161a22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+header{padding:20px max(4vw,16px) 8px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(26px,3.4vw,38px);line-height:1.05;margin:0;font-weight:600;text-wrap:balance}
+.sub{color:var(--mute);margin:4px 0 0;font-size:15px}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button{font:600 15px Literata,serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--pru);color:#fff;border-color:var(--pru)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--car);outline-offset:2px}
+input[type=range]{width:min(260px,60vw);accent-color:var(--car);height:44px}
+main{padding:8px max(4vw,16px) 28px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto auto;gap:20px;max-width:1300px;margin:0 auto}
+#cena{grid-column:1;grid-row:1;min-height:300px}#passos{grid-column:2;grid-row:1/3;align-content:start}
+.fig{position:relative;min-height:330px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.tag{position:absolute;left:12px;top:8px;font-size:13px;color:var(--mute)}
+#graf{grid-column:1;grid-row:2;min-height:380px}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);opacity:.35;transition:opacity .4s,border-color .4s}
+li.on{opacity:1;border-color:var(--car)}li.done{opacity:.75}
+li b{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.eq{font-size:17px;white-space:nowrap;overflow-x:auto;padding:2px 0}
+.eq i{font-style:italic}.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px}
+.fr span:first-child{border-bottom:1px solid currentColor;padding:0 3px}
+.int{font-size:26px;vertical-align:middle;position:relative}
+.int sub,.int sup{font-size:11px;position:absolute;left:12px}.int sup{top:-4px}.int sub{bottom:-8px}
+.live{font-size:15px;color:var(--car);font-variant-numeric:tabular-nums}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}#cena,#graf,#passos{grid-column:1;grid-row:auto}#graf{min-height:300px}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Como o computador calcula o potencial de um disco</h1>
+    <p class="sub">Sousa e Gomes, RBEF 2025, Eq. (10) e Figura 1</p>
+  </div>
+  <div class="ctl">
+    <button id="play" class="pri">Pausar</button>
+    <button id="rst">Reiniciar</button>
+    <input id="bar" type="range" min="0" max="1000" value="0" aria-label="Posição da animação">
+  </div>
+</header>
+<main>
+  <div class="fig" id="cena"><canvas id="c1"></canvas><span class="tag">O disco e o ponto P</span></div>
+  <ol id="passos">
+    <li><b>1. Lei de Coulomb</b>
+      <div class="eq">Φ = <span class="fr"><span>1</span><span>4πε₀</span></span><span class="int">∫</span> <span class="fr"><span>d<i>q</i></span><span>|<i>r</i> − <i>r</i>′|</span></span></div>
+      Somamos a contribuição de cada pedacinho de carga.</li>
+    <li><b>2. Carga uniforme</b>
+      <div class="eq">d<i>q</i> = σ ρ′ dρ′ dφ′ ,&nbsp; σ = <span class="fr"><span><i>Q</i></span><span>π<i>a</i>²</span></span></div>
+      A carga está espalhada por igual sobre o disco.</li>
+    <li><b>3. A integral em φ′ vira K(m): somar anéis</b>
+      <div class="eq">Φ = <span class="fr"><span>2<i>V</i>₀</span><span>π</span></span><span class="int">∫<sup>1</sup><sub>0</sub></span>&nbsp;&nbsp;<span class="fr"><span><i>u</i>′ K(<i>m</i>)</span><span>√((<i>u</i>+<i>u</i>′)² + <i>z</i>²)</span></span>d<i>u</i>′</div>
+      <div class="eq" style="font-size:15px"><i>m</i> = 4<i>uu</i>′ / ((<i>u</i>+<i>u</i>′)² + <i>z</i>²)</div>
+      <div class="live" id="l3">&nbsp;</div></li>
+    <li><b>4. O computador repete para cada ponto</b>
+      Para cada posição de P, soma centenas de retângulos (regra do ponto médio), como no programa em Python.
+      <div class="live" id="l4">&nbsp;</div></li>
+    <li><b>5. Resultado</b>
+      O potencial é máximo no centro e cai com a distância. De longe, o disco parece uma carga pontual. Sobre o disco (z = 0), V não é constante, então o disco <i>não</i> é equipotencial.</li>
+  </ol>
+  <div class="fig" id="graf"><canvas id="c2"></canvas><span class="tag">V(u, z) = Φ / V₀</span></div>
+</main>
+<script>
+{
+/* ---------- fisica: mesma conta do programa em Python ---------- */
+const K = m => { let a = 1, b = Math.sqrt(1 - m); for (let i = 0; i < 20; i++) { const t = (a + b) / 2; b = Math.sqrt(a * b); a = t; } return Math.PI / (2 * a); };
+const f = (up, u, z) => { const d = (u + up) ** 2 + z * z; return up * K(4 * u * up / d) / Math.sqrt(d); };
+const mid = (u, z, a, b, N) => { if (b <= a) return 0; const h = (b - a) / N; let s = 0; for (let i = 0; i < N; i++) s += f(a + h * (i + .5), u, z); return s * h; };
+const V = (u, z, top = 1, N = 600) => (2 / Math.PI) * ((u > 0 && u < top) ? mid(u, z, 0, u, N) + mid(u, z, u, top, N) : mid(u, z, 0, top, N));
+
+const ZS = [0, .2, .5, 1], NAME = ['(a) z = 0', '(b) z = 0,2', '(c) z = 0,5', '(d) z = 1,0'], DASH = [[], [8, 5], [10, 4, 2, 4], [2, 4]];
+const NU = 241, US = Array.from({ length: NU }, (_, i) => 6 * i / (NU - 1));
+const CURV = ZS.map(z => US.map(u => V(u, z)));
+const fmt = (x, d = 3) => x.toFixed(d).replace('.', ',');
+
+/* ---------- linha do tempo (segundos) ---------- */
+const T1 = 3, T2 = 6, T3 = 12, SW = 4.5, T4 = T3 + 4 * SW, END = T4 + 5;
+let t = 0, play = true, last = null;
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) { t = END; play = false; }
+
+const $ = id => document.getElementById(id);
+const steps = [...$('passos').children];
+const c1 = $('c1'), c2 = $('c2'), x1 = c1.getContext('2d'), x2 = c2.getContext('2d');
+
+function fit(c, x) { const r = c.getBoundingClientRect(), d = devicePixelRatio || 1; if (c.width !== Math.round(r.width * d)) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); } x.setTransform(d, 0, 0, d, 0, 0); return [r.width, r.height]; }
+const probe = document.createElement('i'); probe.style.display = 'none'; document.body.appendChild(probe);
+const col = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };
+const alpha = (c, a) => c.replace(/^rgba?\(([^,]+),([^,]+),([^,)]+).*$/, `rgba($1,$2,$3,${a})`);
+const ease = s => s < 0 ? 0 : s > 1 ? 1 : s * s * (3 - 2 * s);
+
+/* estado do ponto P em cada instante */
+function state() {
+  if (t < T3) return { u: 0, z: .5, k: -1, fr: 0 };
+  if (t < T4) { const k = Math.floor((t - T3) / SW), fr = (t - T3 - k * SW) / SW; return { u: 6 * fr, z: ZS[k], k, fr }; }
+  return { u: 0, z: 0, k: 4, fr: 1 };
+}
+
+/* ---------- cena do disco ---------- */
+function cena() {
+  const [W, H] = fit(c1, x1), ink = col('--ink'), car = col('--car'), pru = col('--pru'), mute = col('--mute'), line = col('--line');
+  x1.clearRect(0, 0, W, H);
+  const R = Math.min(W * .135, H * .3), cx = Math.max(W * .14, R + 14), cy = H * .74, ry = .32;
+  const P = s => [cx + s.u * R, cy - s.z * R * 1.6];
+  const show = ease(t / T1);
+
+  // eixo u no plano do disco
+  x1.strokeStyle = line; x1.lineWidth = 1; x1.beginPath(); x1.moveTo(cx - R * 1.1, cy); x1.lineTo(cx + 6.1 * R, cy); x1.stroke();
+  x1.fillStyle = mute; x1.font = '12px Literata,serif'; x1.textAlign = 'center';
+  for (let i = 1; i <= 6; i++) { const x = cx + i * R; if (x < W - 8) { x1.fillRect(x - .5, cy - 3, 1, 6); x1.fillText(i, x, cy + 18); } }
+  x1.textAlign = 'left'; if (cx + 6 * R < W - 40) x1.fillText('u = ρ/a', cx + 6 * R + 8, cy + 4);
+  // eixo z
+  x1.beginPath(); x1.moveTo(cx, cy + R * .5); x1.lineTo(cx, cy - R * 1.9); x1.stroke(); x1.fillText('z', cx + 6, cy - R * 1.85);
+
+  // disco
+  x1.globalAlpha = show;
+  x1.fillStyle = alpha(car, .14); x1.strokeStyle = car; x1.lineWidth = 1.5;
+  x1.beginPath(); x1.ellipse(cx, cy, R, R * ry, 0, 0, 7); x1.fill(); x1.stroke();
+  // aneis que vao sendo somados (fase 3)
+  const ring = t < T2 ? 0 : t < T3 ? ease((t - T2) / (T3 - T2)) : 1;
+  if (ring > 0 && t < T3) {
+    const n = 14;
+    for (let i = 1; i <= n; i++) { const r = i / n; if (r > ring + 1e-6) break;
+      x1.strokeStyle = car; x1.globalAlpha = .25 + .75 * (r > ring - 1 / n ? 1 : .3); x1.lineWidth = r > ring - 1 / n ? 2.5 : 1;
+      x1.beginPath(); x1.ellipse(cx, cy, r * R, r * R * ry, 0, 0, 7); x1.stroke(); }
+    x1.globalAlpha = show;
+  }
+  // cargas "+" uniformes
+  x1.fillStyle = car; x1.font = '600 12px Literata,serif'; x1.textAlign = 'center'; x1.textBaseline = 'middle';
+  for (let gx = -1; gx <= 1.001; gx += .34) for (let gy = -1; gy <= 1.001; gy += .5) {
+    if (gx * gx + gy * gy > .92) continue; x1.fillText('+', cx + gx * R, cy + gy * R * ry);
+  }
+  x1.textBaseline = 'alphabetic'; x1.globalAlpha = 1;
+
+  // ponto P e linhas ate as cargas
+  if (t >= T1 && t < T4 + 0.01) {
+    const s = state(), [px, py] = P(s), a = ease((t - T1) / 1);
+    x1.globalAlpha = a;
+    x1.strokeStyle = car; x1.lineWidth = .8;
+    for (let j = 0; j < 10; j++) { const ph = j * .628, r = .25 + .7 * ((j * 37) % 10) / 10;
+      x1.globalAlpha = a * .35; x1.beginPath(); x1.moveTo(cx + r * R * Math.cos(ph), cy + r * R * ry * Math.sin(ph)); x1.lineTo(px, py); x1.stroke(); }
+    x1.globalAlpha = a;
+    x1.setLineDash([3, 3]); x1.strokeStyle = mute; x1.beginPath(); x1.moveTo(px, py); x1.lineTo(px, cy); x1.stroke(); x1.setLineDash([]);
+    x1.fillStyle = pru; x1.beginPath(); x1.arc(px, py, 6, 0, 7); x1.fill();
+    x1.fillStyle = ink; x1.font = '600 15px Literata,serif'; x1.textAlign = 'left';
+    x1.fillText('P', px + 10, py - 8);
+    x1.globalAlpha = 1;
+  }
+  if (t >= T4) { x1.fillStyle = ink; x1.font = '15px Literata,serif'; x1.textAlign = 'left';
+    x1.fillText('Carga Q espalhada por igual no disco de raio a', 12, H - 14); }
+}
+
+/* ---------- grafico ---------- */
+function graf() {
+  const [W, H] = fit(c2, x2), ink = col('--ink'), car = col('--car'), pru = col('--pru'), mute = col('--mute'), line = col('--line');
+  x2.clearRect(0, 0, W, H);
+  const L = 54, Rm = 16, Tp = 34, B = 46, gw = W - L - Rm, gh = H - Tp - B;
+  const X = u => L + u / 6 * gw, Y = v => Tp + (1 - v / 1.2) * gh, small = W < 520;
+  x2.strokeStyle = line; x2.lineWidth = 1; x2.fillStyle = mute; x2.font = '12px Literata,serif';
+  for (let v = 0; v <= 1.2001; v += .2) { x2.beginPath(); x2.moveTo(L, Y(v)); x2.lineTo(L + gw, Y(v)); x2.stroke(); x2.textAlign = 'right'; x2.fillText(fmt(v, 1), L - 8, Y(v) + 4); }
+  x2.textAlign = 'center';
+  for (let u = 0; u <= 6; u += small ? 2 : 1) x2.fillText(u, X(u), Tp + gh + 18);
+  x2.fillText('distância radial normalizada u = ρ/a', L + gw / 2, H - 8);
+  // regiao do disco
+  x2.fillStyle = alpha(car, .07); x2.fillRect(X(0), Tp, X(1) - X(0), gh);
+  x2.fillStyle = car; x2.textAlign = 'left'; x2.fillText('sobre o disco', X(0) + 6, Tp + gh - 8);
+
+  const s = state();
+  // fase 3: ponto no eixo
+  if (t >= T2 && t < T3) { const r = ease((t - T2) / (T3 - T2)), v = Math.sqrt(r * r + .25) - .5;
+    x2.fillStyle = car; x2.beginPath(); x2.arc(X(0), Y(v), 5, 0, 7); x2.fill(); }
+
+  ZS.forEach((z, i) => {
+    let n = 0; if (s.k > i) n = NU; else if (s.k === i) n = Math.max(1, Math.round(s.fr * (NU - 1)) + 1);
+    if (!n) return;
+    x2.strokeStyle = s.k === i ? car : pru; x2.lineWidth = s.k === i ? 2.6 : 1.8; x2.setLineDash(DASH[i]);
+    x2.beginPath(); for (let j = 0; j < n; j++) { const p = [X(US[j]), Y(CURV[i][j])]; j ? x2.lineTo(...p) : x2.moveTo(...p); } x2.stroke(); x2.setLineDash([]);
+    if (s.k === i) { x2.fillStyle = car; x2.beginPath(); x2.arc(X(US[n - 1]), Y(CURV[i][n - 1]), 5, 0, 7); x2.fill(); }
+  });
+  // legenda
+  if (s.k >= 0) { x2.font = '13px Literata,serif'; x2.textAlign = 'left';
+    ZS.forEach((z, i) => { if (s.k < i) return; const yy = Tp + 6 + i * 20, xx = L + gw - (small ? 120 : 150);
+      x2.strokeStyle = pru; x2.lineWidth = 1.8; x2.setLineDash(DASH[i]); x2.beginPath(); x2.moveTo(xx, yy); x2.lineTo(xx + 30, yy); x2.stroke(); x2.setLineDash([]);
+      x2.fillStyle = ink; x2.fillText(NAME[i], xx + 38, yy + 4); }); }
+  // fase 5: conclusoes no grafico
+  if (t >= T4) { const a = ease((t - T4) / 1.2); x2.globalAlpha = a;
+    x2.strokeStyle = car; x2.lineWidth = 1.5; x2.setLineDash([6, 4]); x2.beginPath();
+    for (let u = 1.5; u <= 6; u += .05) { u === 1.5 ? x2.moveTo(X(u), Y(1 / (2 * u))) : x2.lineTo(X(u), Y(1 / (2 * u))); } x2.stroke(); x2.setLineDash([]);
+    x2.fillStyle = car; x2.font = '600 13px Literata,serif'; x2.textAlign = 'left';
+    x2.fillText('carga pontual: 1/(2u)', X(small ? 2.2 : 3.2), Y(.3));
+    x2.fillText('máximo no centro', X(.08), Y(1.08));
+    x2.fillText('V cai: não é equipotencial', X(1.05), Y(.72));
+    x2.globalAlpha = 1; }
+}
+
+/* ---------- textos vivos ---------- */
+function textos() {
+  const k = t < T1 ? 0 : t < T2 ? 1 : t < T3 ? 2 : t < T4 ? 3 : 4;
+  steps.forEach((li, i) => li.className = i === k ? 'on' : i < k ? 'done' : '');
+  if (t >= T2) { const r = t < T3 ? ease((t - T2) / (T3 - T2)) : 1, v = V(0, .5, Math.max(r, 1e-6), 200);
+    $('l3').textContent = `P no eixo (u = 0, z = 0,5): anéis até u′ = ${fmt(r, 2)} → V = ${fmt(v)}` + (r >= 1 ? `  (exato: √(1+z²) − z = ${fmt(Math.sqrt(1.25) - .5)})` : ''); }
+  else $('l3').textContent = ' ';
+  const s = state();
+  if (s.k >= 0 && s.k < 4) { const j = Math.round(s.fr * (NU - 1)); $('l4').textContent = `u = ${fmt(US[j], 2)}   z = ${fmt(s.z, 1)}   →   V = ${fmt(CURV[s.k][j])}`; }
+  else if (s.k === 4) $('l4').textContent = '4 curvas × 241 pontos calculados';
+  else $('l4').textContent = ' ';
+}
+
+function frame(ts) {
+  if (last !== null && play) t = Math.min(END, t + (ts - last) / 1000);
+  last = ts;
+  if (t >= END && play) { play = false; $('play').textContent = 'Continuar'; }
+  $('bar').value = Math.round(t / END * 1000);
+  cena(); graf(); textos();
+  requestAnimationFrame(frame);
+}
+
+$('play').textContent = play ? 'Pausar' : 'Continuar';
+$('play').addEventListener('click', () => { if (t >= END) t = 0; play = !play; $('play').textContent = play ? 'Pausar' : 'Continuar'; });
+$('rst').addEventListener('click', () => { t = 0; play = true; $('play').textContent = 'Pausar'; });
+$('bar').addEventListener('input', e => { t = e.target.value / 1000 * END; play = false; $('play').textContent = 'Continuar'; });
+document.addEventListener('keydown', e => { if (e.key === ' ' && e.target === document.body) { e.preventDefault(); $('play').click(); } });
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
